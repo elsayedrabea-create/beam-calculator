@@ -1,1 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cantilever Beam Stress & Deflection Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a56db;
+      --primary-dark: #1e429f;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --pass-bg: #def7ec;
+      --pass-text: #03543f;
+      --fail-bg: #fde8e8;
+      --fail-text: #9b1c1c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header { background: var(--primary); color: #fff; padding: 16px 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card h2 { margin: 0 0 12px 0; font-size: 1rem; color: var(--primary-dark); }
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-btn { background: #e5edff; color: var(--primary-dark); border: 1px solid #c3ddfd; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .input-row { display: flex; }
+    input, select { padding: 9px 10px; border: 1px solid var(--border); font-size: 0.95rem; background: #fff; }
+    input { width: 100%; border-radius: 8px 0 0 8px; border-right: none; }
+    select { border-radius: 0 8px 8px 0; background: #f9fafb; font-weight: 600; color: var(--text); }
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tab { padding: 8px; border: 1px solid var(--border); background: #f9fafb; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: center; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .status-badge { padding: 10px 12px; border-radius: 8px; font-weight: 700; text-align: center; margin-bottom: 12px; font-size: 0.9rem; }
+    .pass { background: var(--pass-bg); color: var(--pass-text); }
+    .fail { background: var(--fail-bg); color: var(--fail-text); }
+    .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.95rem; }
+    .result-row:last-child { border-bottom: none; }
+    .result-val { font-weight: 700; }
+    .error-box { background: var(--fail-bg); color: var(--fail-text); padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; }
+    .note { font-size: 0.75rem; color: var(--muted); margin-top: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Cantilever Beam Calculator</h1>
+      <button type="button" id="resetBtn">Reset</button>
+    </header>
 
+    <div class="card">
+      <h2>1. Load & Material</h2>
+      <div class="presets">
+        <button type="button" class="preset-btn" data-e="200" data-s="165">Steel (E=200 GPa)</button>
+        <button type="button" class="preset-btn" data-e="69" data-s="110">Aluminum 6061 (E=69 GPa)</button>
+        <button type="button" class="preset-btn" data-e="193" data-s="140">Stainless 304 (E=193 GPa)</button>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="force">Tip Point Load (F)</label>
+          <div class="input-row">
+            <input type="number" id="force" value="5" step="any" />
+            <select id="forceUnit"><option value="1000">kN</option><option value="1">N</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="length">Beam Span (L)</label>
+          <div class="input-row">
+            <input type="number" id="length" value="1.5" step="any" />
+            <select id="lengthUnit"><option value="1">m</option><option value="0.001">mm</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="modulus">Elastic Modulus (E)</label>
+          <div class="input-row">
+            <input type="number" id="modulus" value="200" step="any" />
+            <select id="modulusUnit"><option value="1e9">GPa</option><option value="1e6">MPa</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="allowStress">Allowable Stress</label>
+          <div class="input-row">
+            <input type="number" id="allowStress" value="165" step="any" />
+            <select id="allowUnit"><option value="1e6">MPa</option><option value="1e9">GPa</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Cross-Section Profile (mm)</h2>
+      <div class="tabs">
+        <button type="button" class="tab active" data-sec="rect">Solid Rectangle</button>
+        <button type="button" class="tab" data-sec="circ">Solid Circle</button>
+        <button type="button" class="tab" data-sec="hcirc">Hollow Circle</button>
+        <button type="button" class="tab" data-sec="hrect">Hollow Rect Tube</button>
+      </div>
+
+      <div id="sec-rect" class="grid">
+        <div class="field"><label>Width b (mm)</label><input type="number" id="rectB" value="60" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+        <div class="field"><label>Height h (mm)</label><input type="number" id="rectH" value="120" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+      </div>
+
+      <div id="sec-circ" class="grid" style="display:none;">
+        <div class="field full"><label>Diameter d (mm)</label><input type="number" id="circD" value="90" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+      </div>
+
+      <div id="sec-hcirc" class="grid" style="display:none;">
+        <div class="field"><label>Outer Diameter do (mm)</label><input type="number" id="hcircDo" value="100" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+        <div class="field"><label>Inner Diameter di (mm)</label><input type="number" id="hcircDi" value="80" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+      </div>
+
+      <div id="sec-hrect" class="grid" style="display:none;">
+        <div class="field"><label>Outer Width bo (mm)</label><input type="number" id="hrectBo" value="80" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+        <div class="field"><label>Outer Height ho (mm)</label><input type="number" id="hrectHo" value="120" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+        <div class="field full"><label>Wall Thickness t (mm)</label><input type="number" id="hrectT" value="6" step="any" style="border-radius:8px;border-right:1px solid var(--border);" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Results</h2>
+      <div id="outputArea"></div>
+      <div class="note">Linear-elastic, small-deflection Euler-Bernoulli cantilever theory.</div>
+    </div>
+  </div>
+
+  <script>
+    let activeSection = "rect";
+
+    function val(id) {
+      return parseFloat(document.getElementById(id).value);
+    }
+
+    function calculate() {
+      const f = val("force") * val("forceUnit");
+      const l = val("length") * val("lengthUnit");
+      const e = val("modulus") * val("modulusUnit");
+      const allow = val("allowStress") * val("allowUnit");
+      const errors = [];
+
+      if (!isFinite(f) || f < 0) errors.push("Point load (F) must be 0 or greater.");
+      if (!isFinite(l) || l <= 0) errors.push("Beam span (L) must be greater than 0.");
+      if (!isFinite(e) || e <= 0) errors.push("Elastic modulus (E) must be greater than 0.");
+      if (!isFinite(allow) || allow <= 0) errors.push("Allowable stress must be greater than 0.");
+
+      let I = 0, c = 0;
+
+      if (activeSection === "rect") {
+        const b = val("rectB") / 1000, h = val("rectH") / 1000;
+        if (!isFinite(b) || b <= 0) errors.push("Width (b) must be greater than 0.");
+        if (!isFinite(h) || h <= 0) errors.push("Height (h) must be greater than 0.");
+        I = (b * Math.pow(h, 3)) / 12;
+        c = h / 2;
+      } else if (activeSection === "circ") {
+        const d = val("circD") / 1000;
+        if (!isFinite(d) || d <= 0) errors.push("Diameter (d) must be greater than 0.");
+        I = (Math.PI * Math.pow(d, 4)) / 64;
+        c = d / 2;
+      } else if (activeSection === "hcirc") {
+        const doM = val("hcircDo") / 1000, diM = val("hcircDi") / 1000;
+        if (!isFinite(doM) || doM <= 0) errors.push("Outer diameter (do) must be greater than 0.");
+        if (!isFinite(diM) || diM < 0) errors.push("Inner diameter (di) cannot be negative.");
+        if (diM >= doM) errors.push("Inner diameter (di) must be less than outer diameter (do).");
+        I = (Math.PI * (Math.pow(doM, 4) - Math.pow(diM, 4))) / 64;
+        c = doM / 2;
+      } else if (activeSection === "hrect") {
+        const bo = val("hrectBo") / 1000, ho = val("hrectHo") / 1000, t = val("hrectT") / 1000;
+        if (!isFinite(bo) || bo <= 0) errors.push("Outer width (bo) must be greater than 0.");
+        if (!isFinite(ho) || ho <= 0) errors.push("Outer height (ho) must be greater than 0.");
+        if (!isFinite(t) || t < 0) errors.push("Wall thickness (t) cannot be negative.");
+        const bi = bo - 2 * t, hi = ho - 2 * t;
+        if (bi < 0 || hi < 0) errors.push("Wall thickness (t) is too large for the outer dimensions.");
+        I = (bo * Math.pow(ho, 3) - bi * Math.pow(hi, 3)) / 12;
+        c = ho / 2;
+      }
+
+      const out = document.getElementById("outputArea");
+      if (errors.length > 0) {
+        out.innerHTML = `<div class="error-box">${errors.map(err => `• ${err}`).join("<br>")}</div>`;
+        return;
+      }
+
+      const M = f * l;
+      const sigma = (M * c) / I;
+      const delta = (f * Math.pow(l, 3)) / (3 * e * I);
+      const sf = sigma > 0 ? (allow / sigma).toFixed(2) : "N/A (0 load)";
+      const over = sigma > allow;
+
+      out.innerHTML = `
+        <div class="status-badge ${over ? "fail" : "pass"}">
+          ${over ? "OVER ALLOWABLE STRESS" : "PASS (WITHIN LIMIT)"}
+        </div>
+        <div class="result-row"><span>Max Bending Moment</span><span class="result-val">${(M / 1000).toFixed(3)} kN·m</span></div>
+        <div class="result-row"><span>Max Bending Stress</span><span class="result-val">${(sigma / 1e6).toFixed(2)} MPa</span></div>
+        <div class="result-row"><span>Max Tip Deflection</span><span class="result-val">${(delta * 1000).toFixed(3)} mm</span></div>
+        <div class="result-row"><span>Safety Factor</span><span class="result-val">${sf}</span></div>
+        <div class="result-row"><span>Moment of Inertia (I)</span><span class="result-val">${(I * 1e12).toExponential(3)} mm⁴</span></div>
+      `;
+    }
+
+    document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", calculate));
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSection = btn.dataset.sec;
+        ["rect", "circ", "hcirc", "hrect"].forEach(sec => {
+          document.getElementById("sec-" + sec).style.display = sec === activeSection ? "grid" : "none";
+        });
+        calculate();
+      });
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("modulus").value = btn.dataset.e;
+        document.getElementById("modulusUnit").value = "1e9";
+        document.getElementById("allowStress").value = btn.dataset.s;
+        document.getElementById("allowUnit").value = "1e6";
+        calculate();
+      });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("force").value = "5";
+      document.getElementById("forceUnit").value = "1000";
+      document.getElementById("length").value = "1.5";
+      document.getElementById("lengthUnit").value = "1";
+      document.getElementById("modulus").value = "200";
+      document.getElementById("modulusUnit").value = "1e9";
+      document.getElementById("allowStress").value = "165";
+      document.getElementById("allowUnit").value = "1e6";
+      calculate();
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
